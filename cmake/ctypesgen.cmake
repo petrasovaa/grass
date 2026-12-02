@@ -77,5 +77,8 @@ execute_process(
 )
 
 if(ctypesgen_RV)
-    message(FATAL_ERROR "${CTYPESGEN_PY}: ${ctypesgen_EV} \n ${ctypesgen_OV}")
+    message(
+        FATAL_ERROR
+        "${CTYPESGEN_PY} failed (${ctypesgen_RV}): ${ctypesgen_EV} \n ${ctypesgen_OV}"
+    )
 endif()
