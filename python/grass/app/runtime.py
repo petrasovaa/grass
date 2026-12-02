@@ -62,9 +62,12 @@ class RuntimePaths:
         self.env = env
         if prefix:
             self._custom_prefix = os.path.normpath(prefix)
-            self._custom_prefix = self._custom_prefix.removesuffix(
-                resource_paths.GISBASE
-            )
+            if resource_paths.GISBASE:
+                # The prefix is normalized, so normalize the suffix too:
+                # on Windows, the build writes it with forward slashes.
+                self._custom_prefix = self._custom_prefix.removesuffix(
+                    os.path.normpath(resource_paths.GISBASE)
+                )
         else:
             self._custom_prefix = None
         if set_env_variables:
