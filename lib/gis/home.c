@@ -56,7 +56,7 @@ const char *G__home(void)
     if (G_is_initialized(&initialized))
         return home;
 
-#ifdef __MINGW32__
+#ifdef _WIN32
     {
         char buf[GPATH_MAX];
 
@@ -106,7 +106,7 @@ const char *G_config_path(void)
 
     config_dir = getenv("GRASS_CONFIG_DIR");
     if (!config_dir) {
-#ifdef __MINGW32__
+#ifdef _WIN32
         config_dir = getenv("APPDATA");
 #else
         config_dir = G_home();
