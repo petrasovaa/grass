@@ -37,7 +37,7 @@ void main_loop(const Setup *setup, const Geometry *geometry,
                ObservationPoints *points, const Inputs *inputs,
                const Outputs *outputs, Grids *grids, Summary *summary)
 {
-    int i, l, k;
+    int i, l, k, lw;
     int iblock;
     double conn = 1.0;
     double addac;
@@ -90,12 +90,13 @@ void main_loop(const Setup *setup, const Geometry *geometry,
                     "by a constant"),
                   sim->max_walkers, setup->miter);
 #pragma omp parallel for
-    for (int lw = 0; lw < sim->max_walkers; lw++)
+    for (lw = 0; lw < sim->max_walkers; lw++)
         G_random_state_for_unit(&sim->w[lw].state, &layout, lw);
 
     for (iblock = 1; iblock <= nblock; iblock++) {
-        int lw = 0;
         double walkwe = 0.;
+
+        lw = 0;
 
         G_message(_("Processing block %d of %d"), iblock, nblock);
 

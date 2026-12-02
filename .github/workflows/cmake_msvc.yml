@@ -1,0 +1,97 @@
+---
+name: CMake MSVC
+
+# Builds GRASS with MSVC and dependencies from conda-forge, which is how the
+# conda-forge package is built. The OSGeo4W job builds with MinGW, so this is
+# the only job which compiles the MSVC-specific code paths. Only the database
+# drivers are tested: the Windows launcher is not produced by the CMake build
+# yet (#6383), so the tests run from the build tree with GISBASE set by hand.
+
+on:
+  push:
+    branches:
+      - main
+      - releasebranch_*
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-msvc:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout GRASS
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: grass
+          init-shell: powershell
+          # Same packages as the conda-forge recipe, plus libintl-devel for
+          # the gettext import library, ninja, and pytest.
+          create-args: >-
+            -c conda-forge
+            bzip2
+            cairo
+            cmake
+            fftw
+            fontconfig
+            freetype
+            geos
+            gettext-tools
+            libgdal-core
+            libiconv
+            libintl-devel
+            libpdal-core
+            libpng
+            libpq
+            libsqlite
+            libtiff
+            m2-bison
+            m2-flex
+            ninja
+            numpy
+            openblas
+            pcre
+            pkg-config
+            proj
+            pytest
+            pytest-timeout
+            python
+            pywin32
+            wxpython
+            zlib
+            zstd
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      - name: Configure
+        # Install into the environment like the conda-forge package does.
+        # The paths use forward slashes because CMake writes them into
+        # generated Python code.
+        run: |
+          $prefix = $env:CONDA_PREFIX.Replace('\', '/')
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            "-DCMAKE_INSTALL_PREFIX=$prefix/Library" `
+            "-DCMAKE_PREFIX_PATH=$prefix/Library" `
+            "-DPython3_EXECUTABLE=$prefix/python.exe" `
+            -DWITH_OPENGL=OFF
+      - name: Build
+        # Keep going after a failure so that one run shows every error.
+        run: cmake --build build --config Release -j $env:NUMBER_OF_PROCESSORS -- -k 0
+      - name: Run the runtime path and database driver tests
+        run: |
+          $env:GISBASE = "$env:GITHUB_WORKSPACE\build\output\lib\grass86"
+          $env:PATH = "$env:GISBASE\bin;$env:GISBASE\lib;$env:PATH"
+          $env:PYTHONPATH = "$env:GISBASE\etc\python"
+          python -m pytest -v python/grass/app/tests/grass_app_runtime_test.py db/drivers/tests
