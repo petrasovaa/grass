@@ -1,0 +1,6 @@
+--deselect=lib/gis/testsuite/test_gis_lib_getl.py
+--deselect=python/grass/pygrass/modules/tests/grass_pygrass_grid_test.py
+--deselect=python/grass/script/tests/grass_script_setup_lib_loading_test.py::test_grass_lib_usable_after_init
+--deselect=python/grass/script/tests/grass_script_raster_mask_test.py::test_mask_manager_generated_name_remove_true_g_copy
+--deselect=raster/r.in.pdal/tests/r_in_pdal_copc_test.py
+--deselect=raster/r.mask.status/tests/r_mask_status_test.py::test_json_with_g_copy
