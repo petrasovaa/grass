@@ -13,6 +13,8 @@ import grass.script as gs
 
 def run(*args, timeout=300):
     print(">>>", " ".join(args), flush=True)
+    # CreateProcess does not add .exe to names which have a dot in them.
+    args = [shutil.which(args[0]) or args[0], *args[1:]]
     try:
         r = subprocess.run(
             list(args), capture_output=True, text=True, timeout=timeout, check=False
