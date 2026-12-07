@@ -77,8 +77,12 @@ int G_recursive_copy(const char *src, const char *dst)
         char buf[4096];
         int fd, fd2;
         ssize_t len, len2;
+        struct stat dst_sb;
 
-        if (G_lstat(dst, &sb) == 0 && S_ISDIR(sb.st_mode)) {
+        /* The mode of src is used below, so dst gets its own buffer: a
+         * failed stat leaves the buffer unspecified, and the UCRT (MSVC)
+         * zeroes it, which created read-only files. */
+        if (G_lstat(dst, &dst_sb) == 0 && S_ISDIR(dst_sb.st_mode)) {
             char path[GPATH_MAX];
             const char *p = strrchr(src, '/');
 
