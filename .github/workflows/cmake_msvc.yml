@@ -100,6 +100,7 @@ jobs:
             libpq
             libsqlite
             libtiff
+            llvm-openmp
             m2-bison
             m2-flex
             ninja
@@ -134,12 +135,26 @@ jobs:
             "-DCMAKE_INSTALL_PREFIX=$install" `
             "-DCMAKE_PREFIX_PATH=$prefix/Library" `
             "-DPython3_EXECUTABLE=$prefix/python.exe" `
+            "-DCMAKE_EXE_LINKER_FLAGS=/LIBPATH:$prefix/Library/lib" `
+            "-DCMAKE_SHARED_LINKER_FLAGS=/LIBPATH:$prefix/Library/lib" `
             -DWITH_OPENGL=OFF
       - name: Build
         # Keep going after a failure so that one run shows every error.
         run: cmake --build build --config Release -j $env:NUMBER_OF_PROCESSORS -- -k 0
       - name: Install
         run: cmake --install build
+      - name: Show the OpenMP runtime the installed binaries import
+        run: |
+          $install = "$env:GITHUB_WORKSPACE\install"
+          foreach ($name in @("grass_gis.dll", "lock.exe", "r.slope.aspect.exe")) {
+            foreach ($file in Get-ChildItem -Recurse -Path $install -Filter $name) {
+              Write-Output "=== $($file.FullName)"
+              dumpbin /dependents $file.FullName | Select-String -Pattern "\.dll" -CaseSensitive:$false
+            }
+          }
+          Write-Output "=== conda llvm-openmp files"
+          Get-ChildItem "$env:CONDA_PREFIX\Library\lib\libomp*" | Select-Object FullName
+          Get-ChildItem "$env:CONDA_PREFIX\Library\bin\libomp*" | Select-Object FullName
       - name: Set up the runtime environment for the tests
         # PATH is reduced to the conda environment, GRASS and Windows. The
         # runner image has over a hundred directories on PATH, several with
