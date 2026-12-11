@@ -27,6 +27,11 @@ mkdir -p mswindows/osgeo4w/lib
 rm -f $OSGEO4W_ROOT_MSYS/lib/libpq.a
 cp -uv $OSGEO4W_ROOT_MSYS/lib/libpq.lib mswindows/osgeo4w/lib/libpq.lib
 
+# Zensical installed by pip into the OSGeo4W Python is outside PATH, so
+# configure gets the program preset.
+ZENSICAL=$(ls ${OSGEO4W_ROOT_MSYS}/apps/Python3*/Scripts/zensical.exe 2>/dev/null | head -n 1)
+export ZENSICAL
+
 CFLAGS="$CFLAGS -pipe" \
 CXXFLAGS="$CXXFLAGS -pipe" \
 ./configure \

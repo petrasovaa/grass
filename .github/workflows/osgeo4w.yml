@@ -7,6 +7,7 @@ on:
       - main
       - releasebranch_*
   pull_request:
+  workflow_dispatch:
 
 permissions: {}
 
@@ -102,6 +103,15 @@ jobs:
                 sqlite3-devel
                 zstd-devel
 
+      - name: Install Zensical into the OSGeo4W Python
+        timeout-minutes: 10
+        run: |
+          python -m pip install -r man/mkdocs/requirements.txt
+          python -m pip show zensical
+          dir %OSGEO4W_ROOT%\apps\Python312\Scripts\zensical.exe
+        # Obfuscated usage of GitHub Actions features, Windows CMD shell limits analysis
+        shell: cmd /D /E:ON /V:OFF /S /C "CALL C:/OSGeo4W/OSGeo4W.bat "{0}"" # zizmor: ignore[misfeature]
+
       - name: Set number of cores for compilation
         run: |
           echo "MAKEFLAGS=-j$(nproc)" >> "${GITHUB_ENV}"
@@ -113,6 +123,16 @@ jobs:
           .github/workflows/build_osgeo4w.sh
         env:
           MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+
+      - name: Report the documentation site in the installation
+        if: always()
+        shell: msys2 {0}
+        run: |
+          site=/c/OSGeo4W/opt/grass/docs/mkdocs/site
+          grep -i "zensical\|documentation site" config.log | head -n 5
+          ls "$site" | head -n 20
+          echo "HTML pages: $(find "$site" -name '*.html' | wc -l)"
+          du -sh "$site" /c/OSGeo4W/opt/grass/docs/html /c/OSGeo4W/opt/grass
 
       - name: Print installed versions
         if: always()
